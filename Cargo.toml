@@ -1,0 +1,13 @@
+[package]
+name = "routerlang"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+pest = "2.7"
+pest_derive = "2.7"
+thiserror = "1.0"
+ipnetwork = "0.20"
+
+[dev-dependencies]
+pretty_assertions = "1.4"

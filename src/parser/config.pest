@@ -1,0 +1,96 @@
+WHITESPACE = _{ " " | "\t" | "\n" | "\r" }
+COMMENT = _{
+    ("#" ~ (!"\n" ~ ANY)*) |
+    ("/*" ~ (!"*/" ~ ANY)* ~ "*/")
+}
+
+// Reserved words
+reserved = @{
+    "true" | "false" | "null"
+}
+
+// Main rules
+config = { SOI ~ statement* ~ EOI }
+
+statement = {
+    block |
+    leaf
+}
+
+block = {
+    block_path ~ "{" ~ statement* ~ "}"
+}
+
+leaf = {
+    leaf_path ~ value? ~ ";"
+}
+
+// Block paths can have multiple identifiers (e.g., "interface ge-0/0/0")
+block_path = { identifier ~ (identifier)* }
+
+// Leaf paths are single identifiers
+leaf_path = { identifier }
+
+// Identifiers can include special chars for interfaces
+// Can start with letter or digit, but not be a reserved word
+identifier = @{
+    !reserved ~ (
+        (ASCII_ALPHA | ASCII_DIGIT) ~
+        (ASCII_ALPHANUMERIC | "-" | "_" | "/" | "." | ":" )*
+    )
+}
+
+// Values
+value = {
+    ipv4_cidr |
+    ipv6_cidr |
+    ipv4_addr |
+    ipv6_addr |
+    boolean |
+    float |
+    integer |
+    quoted_string |
+    unquoted_string |
+    array
+}
+
+// IP addresses with CIDR
+ipv4_cidr = @{
+    ipv4_addr ~ "/" ~ ASCII_DIGIT{1,2}
+}
+
+ipv4_addr = @{
+    ASCII_DIGIT{1,3} ~ "." ~
+    ASCII_DIGIT{1,3} ~ "." ~
+    ASCII_DIGIT{1,3} ~ "." ~
+    ASCII_DIGIT{1,3}
+}
+
+ipv6_cidr = @{
+    ipv6_addr ~ "/" ~ ASCII_DIGIT{1,3}
+}
+
+// Simplified IPv6 - matches common forms including ::
+ipv6_addr = @{
+    (
+        "::" ~ (ASCII_HEX_DIGIT{1,4} ~ (":" ~ ASCII_HEX_DIGIT{1,4})*)? |
+        (ASCII_HEX_DIGIT{1,4} ~ ":")+ ~ ":" ~ (ASCII_HEX_DIGIT{1,4} ~ (":" ~ ASCII_HEX_DIGIT{1,4})*)? |
+        (ASCII_HEX_DIGIT{1,4} ~ ":")+ ~ ASCII_HEX_DIGIT{1,4}
+    )
+}
+
+// Numbers
+integer = @{ "-"? ~ ASCII_DIGIT+ }
+float = @{ "-"? ~ ASCII_DIGIT+ ~ "." ~ ASCII_DIGIT+ }
+
+// Booleans
+boolean = @{ "true" | "false" }
+
+// Strings
+quoted_string = @{ "\"" ~ (!("\"") ~ ANY)* ~ "\"" }
+unquoted_string = @{
+    (ASCII_ALPHANUMERIC | "-" | "_" | ".")+
+}
+
+// Arrays
+array = { "[" ~ value ~ ("," ~ value)* ~ "]" }
